@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Agent Dashboard — SupportVision</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #0a0a0f; --surface: #ffffff; --muted: #6b7280;
+      --accent: #6366f1; --accent2: #818cf8; --green: #10b981;
+      --red: #ef4444; --yellow: #f59e0b;
+      --border: #e5e7eb; --bg: #f8f9ff;
+      --shadow: 0 4px 20px rgba(99,102,241,0.1);
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+    /* ── Auth Screen ── */
+    #auth-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #f0f0ff 0%, #faf5ff 100%);
+      padding: 24px;
+    }
+    .auth-card {
+      background: white; border-radius: 20px; padding: 48px;
+      width: 100%; max-width: 420px;
+      box-shadow: 0 20px 60px rgba(99,102,241,0.15), 0 0 0 1px rgba(99,102,241,0.08);
+    }
+    .auth-logo {
+      font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700;
+      color: var(--accent); display: flex; align-items: center; gap: 10px; margin-bottom: 32px;
+    }
+    .auth-logo-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .auth-title { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+    .auth-sub { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #374151; }
+    input[type=email], input[type=password], input[type=text] {
+      width: 100%; padding: 12px 16px; border-radius: 10px;
+      border: 1.5px solid var(--border); font-size: 14px; font-family: inherit;
+      transition: border-color 0.2s; outline: none; background: #fafafa;
+    }
+    input:focus { border-color: var(--accent); background: white; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      cursor: pointer; border: none; transition: all 0.2s; font-family: inherit; text-decoration: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; width: 100%; box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99,102,241,0.45); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .demo-creds {
+      margin-top: 20px; padding: 14px 16px; background: rgba(99,102,241,0.05);
+      border: 1px solid rgba(99,102,241,0.15); border-radius: 10px; font-size: 12px; color: var(--muted);
+    }
+    .demo-creds strong { color: var(--accent); }
+    .error-msg {
+      background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);
+      color: var(--red); padding: 10px 14px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 16px; display: none;
+    }
+
+    /* ── Dashboard ── */
+    #dashboard { display: none; }
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 260px;
+      background: white; border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 50;
+    }
+    .sidebar-header {
+      padding: 24px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .sidebar-logo {
+      font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--accent); font-size: 16px;
+    }
+    .sidebar-logo-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .sidebar-nav { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px;
+      font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer;
+      transition: all 0.15s; text-decoration: none;
+    }
+    .nav-item:hover, .nav-item.active { background: rgba(99,102,241,0.08); color: var(--accent); }
+    .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+    .sidebar-footer {
+      padding: 16px 12px; border-top: 1px solid var(--border);
+    }
+    .agent-info {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    }
+    .agent-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 700; font-size: 14px;
+    }
+    .agent-name { font-size: 13px; font-weight: 600; }
+    .agent-role { font-size: 11px; color: var(--muted); }
+    .logout-btn {
+      width: 100%; margin-top: 8px; padding: 8px; border-radius: 8px;
+      background: none; border: 1px solid var(--border); color: var(--muted);
+      font-size: 13px; cursor: pointer; font-family: inherit;
+      transition: all 0.15s;
+    }
+    .logout-btn:hover { border-color: var(--red); color: var(--red); background: rgba(239,68,68,0.05); }
+
+    /* ── Main Content ── */
+    .main { margin-left: 260px; padding: 32px; min-height: 100vh; }
+    .page-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .page-title { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; }
+    .page-sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .btn-create {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; padding: 12px 24px; border-radius: 10px;
+      font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 4px 14px rgba(99,102,241,0.35); font-family: inherit;
+      transition: all 0.2s;
+    }
+    .btn-create:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99,102,241,0.45); }
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: white; border-radius: 14px; padding: 20px;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-val { font-size: 32px; font-weight: 800; margin: 6px 0 2px; color: var(--ink); }
+    .stat-change { font-size: 12px; color: var(--green); font-weight: 500; }
+
+    /* ── Sessions List ── */
+    .sessions-section { background: white; border-radius: 16px; border: 1px solid var(--border); overflow: hidden; }
+    .section-header {
+      padding: 20px 24px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .section-title2 { font-size: 16px; font-weight: 700; }
+    .session-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 24px; border-bottom: 1px solid #f9fafb;
+      transition: background 0.15s;
+    }
+    .session-row:hover { background: #fafbff; }
+    .session-row:last-child { border-bottom: none; }
+    .session-info { display: flex; flex-direction: column; gap: 4px; }
+    .session-id { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .session-meta { font-size: 12px; color: var(--muted); }
+    .session-actions { display: flex; gap: 8px; }
+    .chip {
+      padding: 4px 12px; border-radius: 100px; font-size: 11px; font-weight: 600;
+    }
+    .chip-waiting { background: rgba(245,158,11,0.1); color: var(--yellow); }
+    .chip-active  { background: rgba(16,185,129,0.1); color: var(--green); }
+    .chip-ended   { background: rgba(107,114,128,0.1); color: var(--muted); }
+    .action-btn {
+      padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; border: none; font-family: inherit; transition: all 0.15s;
+    }
+    .action-btn-primary { background: var(--accent); color: white; }
+    .action-btn-primary:hover { background: #4f46e5; }
+    .action-btn-ghost { background: #f3f4f6; color: var(--muted); }
+    .action-btn-ghost:hover { background: #e5e7eb; color: var(--ink); }
+    .empty-state {
+      padding: 60px 24px; text-align: center; color: var(--muted);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-title { font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+    .empty-desc { font-size: 14px; }
+
+    /* ── New Session Modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(10,10,15,0.5);
+      backdrop-filter: blur(6px); z-index: 200;
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white; border-radius: 20px; padding: 36px;
+      width: 100%; max-width: 480px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.2);
+      animation: modalIn 0.25s ease;
+    }
+    @keyframes modalIn { from { opacity:0; transform:translateY(16px) scale(0.97); } to { opacity:1; transform:none; } }
+    .modal-title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+    .modal-sub { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+    .invite-box {
+      background: #f8f9ff; border: 1.5px solid rgba(99,102,241,0.2); border-radius: 12px;
+      padding: 16px; margin: 20px 0;
+    }
+    .invite-label { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+    .invite-link-row { display: flex; gap: 8px; align-items: center; }
+    .invite-link-text {
+      flex: 1; background: white; border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-size: 12px; color: var(--muted); font-family: monospace;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .copy-btn {
+      padding: 8px 14px; border-radius: 8px; background: var(--accent); color: white;
+      font-size: 12px; font-weight: 600; cursor: pointer; border: none; font-family: inherit;
+      white-space: nowrap; transition: background 0.15s;
+    }
+    .copy-btn:hover { background: #4f46e5; }
+    .copy-btn.copied { background: var(--green); }
+    .modal-footer { display: flex; gap: 10px; margin-top: 24px; }
+    .btn-outline {
+      flex: 1; padding: 12px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: white; color: var(--muted); font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-go {
+      flex: 2; padding: 12px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; font-size: 14px; font-weight: 600; border: none;
+      cursor: pointer; font-family: inherit; transition: all 0.2s;
+    }
+    .btn-go:hover { transform: translateY(-1px); }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 999;
+      background: var(--ink); color: white; padding: 12px 20px; border-radius: 10px;
+      font-size: 14px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      transform: translateY(80px); opacity: 0; transition: all 0.3s ease;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">📹</div>
+      SupportVision
+    </div>
+    <div class="auth-title">Agent Login</div>
+    <div class="auth-sub">Sign in to manage support sessions</div>
+    <div class="error-msg" id="auth-error"></div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="login-email" placeholder="agent@atomberg.com" value="agent@atomberg.com"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" value="agent123"/>
+    </div>
+    <button class="btn btn-primary" id="login-btn" onclick="doLogin()">Sign In →</button>
+    <div class="demo-creds">
+      <strong>Demo credentials:</strong><br/>
+      agent@atomberg.com / agent123<br/>
+      admin@atomberg.com / admin123
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo-icon">📹</div>
+      <div class="sidebar-logo">SupportVision</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-item active"><span class="nav-icon">🏠</span> Sessions</div>
+      <a href="/admin" class="nav-item"><span class="nav-icon">📊</span> Admin Panel</a>
+      <a href="/" class="nav-item"><span class="nav-icon">🏡</span> Home</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="agent-info">
+        <div class="agent-avatar" id="agent-avatar-letter">A</div>
+        <div>
+          <div class="agent-name" id="sidebar-agent-name">Agent</div>
+          <div class="agent-role">Support Agent</div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title">My Sessions</div>
+        <div class="page-sub">Create and manage video support sessions</div>
+      </div>
+      <button class="btn-create" onclick="openNewSessionModal()">＋ New Session</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Sessions</div>
+        <div class="stat-val" id="stat-total">0</div>
+        <div class="stat-change">↑ All time</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Now</div>
+        <div class="stat-val" id="stat-active" style="color:var(--green)">0</div>
+        <div class="stat-change" style="color:var(--green)">● Live</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Waiting</div>
+        <div class="stat-val" id="stat-waiting" style="color:var(--yellow)">0</div>
+        <div class="stat-change">Pending customer</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Ended</div>
+        <div class="stat-val" id="stat-ended" style="color:var(--muted)">0</div>
+        <div class="stat-change">Completed</div>
+      </div>
+    </div>
+
+    <div class="sessions-section">
+      <div class="section-header">
+        <div class="section-title2">Sessions</div>
+        <button onclick="loadSessions()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;">↻ Refresh</button>
+      </div>
+      <div id="sessions-list">
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <div class="empty-title">No sessions yet</div>
+          <div class="empty-desc">Create a new session to get started</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW SESSION MODAL -->
+<div class="modal-overlay" id="new-session-modal">
+  <div class="modal">
+    <div class="modal-title">New Support Session</div>
+    <div class="modal-sub" id="modal-sub">Creating your session...</div>
+
+    <div id="modal-loading" style="text-align:center;padding:24px 0;">
+      <div style="font-size:40px;animation:spin 1s linear infinite;display:inline-block">⏳</div>
+      <div style="margin-top:12px;color:var(--muted);font-size:14px;">Setting up session...</div>
+    </div>
+
+    <div id="modal-ready" style="display:none;">
+      <div class="invite-box">
+        <div class="invite-label">📎 Share this invite link</div>
+        <div class="invite-link-row">
+          <div class="invite-link-text" id="invite-link-text"></div>
+          <button class="copy-btn" id="copy-btn" onclick="copyInvite()">Copy</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;padding:0 2px;">
+        Share this link with your customer. They can join from any browser — no installation required.
+        The session will activate once they connect.
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="closeModal()">Close</button>
+        <button class="btn-go" id="join-call-btn">Join as Agent →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+
+<script>
+let agentInfo = null;
+let mySessions = [];
+let currentSessionId = null;
+let currentInviteLink = null;
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const pass  = document.getElementById('login-pass').value;
+  const btn   = document.getElementById('login-btn');
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  const err = document.getElementById('auth-error');
+  err.style.display = 'none';
+
+  try {
+    const res  = await fetch('/api/agent/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: pass }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    agentInfo = { ...data.agent, email };
+    localStorage.setItem('agentInfo', JSON.stringify(agentInfo));
+    showDashboard();
+  } catch (e) {
+    err.textContent = e.message; err.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Sign In →';
+  }
+}
+
+function showDashboard() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display  = 'block';
+  document.getElementById('sidebar-agent-name').textContent = agentInfo.name;
+  document.getElementById('agent-avatar-letter').textContent = agentInfo.name[0].toUpperCase();
+  loadSessions();
+  setInterval(loadSessions, 10000);
+}
+
+function doLogout() {
+  localStorage.removeItem('agentInfo');
+  agentInfo = null;
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+
+async function loadSessions() {
+  try {
+    const res  = await fetch('/api/admin/sessions');
+    const data = await res.json();
+    const all  = data.sessions || [];
+    mySessions = all; // In full prod, filter by agentId
+    renderSessions(mySessions);
+    document.getElementById('stat-total').textContent   = all.length;
+    document.getElementById('stat-active').textContent  = all.filter(s => s.status === 'active').length;
+    document.getElementById('stat-waiting').textContent = all.filter(s => s.status === 'waiting').length;
+    document.getElementById('stat-ended').textContent   = all.filter(s => s.status === 'ended').length;
+  } catch (e) { console.error(e); }
+}
+
+function renderSessions(sessions) {
+  const container = document.getElementById('sessions-list');
+  if (!sessions.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">No sessions yet</div><div class="empty-desc">Create a new session to get started</div></div>`;
+    return;
+  }
+  container.innerHTML = sessions.map(s => {
+    const dur = s.duration ? formatDuration(s.duration) : '—';
+    const time = new Date(s.createdAt).toLocaleTimeString();
+    let chipClass = 'chip-waiting', chipLabel = '⏳ Waiting';
+    if (s.status === 'active') { chipClass = 'chip-active'; chipLabel = '● Active'; }
+    if (s.status === 'ended')  { chipClass = 'chip-ended';  chipLabel = '✓ Ended'; }
+    const canJoin = s.status !== 'ended';
+    return `
+      <div class="session-row">
+        <div class="session-info">
+          <div class="session-id">Session ${s.id.split('-')[0].toUpperCase()}</div>
+          <div class="session-meta">Created at ${time} · ${s.participants} participant(s) · ${s.messages} message(s) · Duration: ${dur}</div>
+        </div>
+        <div class="session-actions">
+          <span class="chip ${chipClass}">${chipLabel}</span>
+          ${canJoin ? `<button class="action-btn action-btn-primary" onclick="joinExistingSession('${s.id}')">Join Call</button>` : ''}
+          <button class="action-btn action-btn-ghost" onclick="viewSession('${s.id}')">Details</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function openNewSessionModal() {
+  document.getElementById('modal-loading').style.display = 'block';
+  document.getElementById('modal-ready').style.display   = 'none';
+  document.getElementById('modal-sub').textContent       = 'Creating your session...';
+  document.getElementById('new-session-modal').classList.add('open');
+
+  try {
+    const res  = await fetch('/api/sessions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentId: agentInfo.id, agentName: agentInfo.name }),
+    });
+    const data = await res.json();
+    currentSessionId  = data.session.id;
+    currentInviteLink = data.session.inviteLink;
+
+    document.getElementById('invite-link-text').textContent = currentInviteLink;
+    document.getElementById('join-call-btn').onclick = () => {
+      window.location.href = `/call?sessionId=${currentSessionId}&role=agent&userId=${agentInfo.id}&name=${encodeURIComponent(agentInfo.name)}`;
+    };
+    document.getElementById('modal-loading').style.display = 'none';
+    document.getElementById('modal-ready').style.display   = 'block';
+    document.getElementById('modal-sub').textContent       = 'Your session is ready!';
+    loadSessions();
+  } catch (e) {
+    closeModal(); showToast('Failed to create session', true);
+  }
+}
+
+function closeModal() { document.getElementById('new-session-modal').classList.remove('open'); }
+
+function copyInvite() {
+  navigator.clipboard.writeText(currentInviteLink);
+  const btn = document.getElementById('copy-btn');
+  btn.textContent = '✓ Copied!'; btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+}
+
+function joinExistingSession(id) {
+  window.location.href = `/call?sessionId=${id}&role=agent&userId=${agentInfo.id}&name=${encodeURIComponent(agentInfo.name)}`;
+}
+
+function viewSession(id) { showToast('Session ' + id.split('-')[0].toUpperCase() + ' selected'); }
+
+function formatDuration(ms) {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  if (h > 0) return `${h}h ${m%60}m`;
+  if (m > 0) return `${m}m ${s%60}s`;
+  return `${s}s`;
+}
+
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = isError ? 'var(--red)' : 'var(--ink)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Auto-restore session
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('agentInfo');
+  if (saved) { agentInfo = JSON.parse(saved); showDashboard(); }
+  document.getElementById('login-pass').addEventListener('keydown', e => e.key === 'Enter' && doLogin());
+});
+</script>
+</body>
+</html>
